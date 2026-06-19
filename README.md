@@ -1,161 +1,200 @@
-# HackerRank Orchestrate
+# Multi-Modal Evidence Review System
 
-Starter repository for the **HackerRank Orchestrate** 24-hour hackathon.
+A production-ready system for verifying damage claims using submitted images, claim conversations, user history, and minimum evidence requirements.
 
-Build a system that verifies visual evidence for damage claims across three object types: **cars**, **laptops**, and **packages**.
+Built for the **HackerRank Orchestrate** 24-hour hackathon (June 2026).
 
-Your system will receive claim conversations, one or more submitted images, user claim history, and minimum evidence requirements. It must decide whether the submitted images support the claim, contradict it, or do not provide enough information.
 
-Read [`problem_statement.md`](./problem_statement.md) for the full task spec, input/output schema, and allowed values.
 
----
+## Tech Stack
 
-## Contents
+![System Tech Stack](./tech_stack.png)
 
-1. [Repository layout](#repository-layout)
-2. [What you need to build](#what-you-need-to-build)
-3. [Where your code goes](#where-your-code-goes)
-4. [Quickstart](#quickstart)
-5. [Evaluation](#evaluation)
-6. [Chat transcript logging](#chat-transcript-logging)
-7. [Submission](#submission)
-8. [Judge interview](#judge-interview)
+Our pipeline leverages a professional-grade multi-modal AI stack:
+- **Python 3.10+**: Core application runtime.
+- **OpenAI GPT-4o**: State-of-the-art multimodal vision-language model for claims evidence assessment.
+- **Pydantic**: Schema-enforced data structures for robust, strictly typed data inputs/outputs.
+- **Pytest**: Enterprise-grade unit testing environment.
+- **Pandas / Standard CSV I/O**: High-performance dataset analysis and reporting.
 
 ---
 
-## Repository layout
+## Overview
+
+This system processes insurance-style damage claims for three object types (**cars**, **laptops**, **packages**) and determines whether submitted photographic evidence supports, contradicts, or provides insufficient information for each claim.
+
+### Key Capabilities
+
+- **Image evidence analysis** via a pluggable VLM (Vision-Language Model - GPT-4o)
+- **User-history risk enrichment** from `user_history.csv`
+- **Evidence-standard validation** against `evidence_requirements.csv`
+- **Image integrity checks** (missing files, empty files)
+- **Severity scoring** based on risk flags and evidence quality
+- **Structured output** with justifications and supporting image IDs
+
+---
+
+## Repository Layout
 
 ```text
 .
-├── AGENTS.md                         # Rules for AI coding tools + transcript logging
-├── problem_statement.md              # Full task description and I/O schema
-├── README.md                         # You are here
-├── code/                             # Build your solution here
-│   ├── main.py                       # Suggested terminal entry point
+├── AGENTS.md                           # AI coding tool rules + logging
+├── problem_statement.md                # Full task spec and I/O schema
+├── README.md                           # You are here
+├── .env                                # Environment variables (not committed)
+├── output.csv                          # Generated predictions
+│
+├── code/
+│   ├── __init__.py                     # Python package marker
+│   ├── config.py                       # Enums, path constants, validators
+│   ├── utils.py                        # Logging, base64 encoding, CSV I/O
+│   ├── agent.py                        # Core orchestration + business rules (GPT-4o VLM)
+│   ├── main.py                         # Inference entry point
 │   └── evaluation/
-│       └── main.py                   # Suggested evaluation entry point
-└── dataset/
-    ├── sample_claims.csv             # Inputs + expected outputs for development
-    ├── claims.csv                    # Inputs only; run your system on these rows
-    ├── user_history.csv              # Historical claim counts and risk context
-    ├── evidence_requirements.csv     # Minimum image evidence requirements
-    └── images/
-        ├── sample/                   # Images referenced by sample_claims.csv
-        └── test/                     # Images referenced by claims.csv
+│       ├── __init__.py
+│       ├── main.py                     # Evaluation entry point
+│       └── evaluation_report.md        # Generated metrics report
+│
+├── dataset/
+│   ├── sample_claims.csv               # Labeled examples (dev/eval)
+│   ├── claims.csv                      # Test inputs (no labels)
+│   ├── user_history.csv                # Per-user risk context
+│   ├── evidence_requirements.csv       # Min evidence rules
+│   └── images/
+│       ├── sample/                     # Images for sample_claims.csv
+│       └── test/                       # Images for claims.csv
+│
+└── tests/
+    └── test_helpers.py                 # Unit tests for business logic
 ```
 
 ---
 
-## What you need to build
+## Setup
 
-A system that, for each row in `dataset/claims.csv`, produces one row in `output.csv`.
+### Prerequisites
 
-Input fields:
+- **Python 3.10+**
+- pip (or any Python package manager)
 
-| Column | Meaning |
-|---|---|
-| `user_id` | User submitting the claim; use this to look up `dataset/user_history.csv` |
-| `image_paths` | One or more submitted image paths, separated by semicolons |
-| `user_claim` | Chat transcript describing the issue |
-| `claim_object` | `car`, `laptop`, or `package` |
-
-Required output fields:
-
-| Column | Meaning |
-|---|---|
-| `evidence_standard_met` | Whether the image set is sufficient to evaluate the claim |
-| `evidence_standard_met_reason` | Short reason for the evidence decision |
-| `risk_flags` | Semicolon-separated risk flags, or `none` |
-| `issue_type` | Visible issue type |
-| `object_part` | Relevant object part |
-| `claim_status` | `supported`, `contradicted`, or `not_enough_information` |
-| `claim_status_justification` | Concise explanation grounded in the image evidence |
-| `supporting_image_ids` | Image IDs supporting the decision, or `none` |
-| `valid_image` | Whether the image set is usable for automated review |
-| `severity` | `none`, `low`, `medium`, `high`, or `unknown` |
-
-Hard requirements:
-
-- Must read the provided CSV files and local images.
-- Must produce `output.csv` with the exact schema in `problem_statement.md`.
-- Must include an evaluation workflow
-- Must avoid hardcoded test labels or file-specific answers.
-
-Beyond that you are free to bring your own approach: VLMs, LLMs, structured prompting, rule layers, batching, caching, evaluation pipelines, model comparison, or anything else.
-
----
-
-## Where your code goes
-
-All of your work belongs in [`code/`](./code/). The repo ships with empty starter files that you can grow into your full solution.
-
-Suggested conventions:
-
-- Put your main runnable solution in `code/main.py`, or document your own entry point clearly.
-- Put evaluation code under `code/evaluation/` or an `evaluation/` folder included in your final `code.zip`.
-- Write final predictions to `output.csv`.
-
----
-
-## Quickstart
-
-Clone this repository:
+### Installation
 
 ```bash
-git clone git@github.com:interviewstreet/hackerrank-orchestrate-june26.git
-cd hackerrank-orchestrate-june26
+# Install dependencies
+pip install pandas pydantic requests python-dotenv pytest openai
 ```
 
-You are free to use any language or runtime. Python, JavaScript, and TypeScript are all reasonable choices.
+### Environment Variables
+
+Create a `.env` file at the repository root:
+
+```env
+# Required for VLM integration
+OPENAI_API_KEY=sk-proj-8Sgfp2...
+```
+
+> **Note:** The system will attempt to call the GPT-4o model. If the API key is missing or has exhausted its billing quota, it will log the error and run in **deterministic fallback mode** using business rules.
 
 ---
 
-## Evaluation
+## Usage
 
-The evaluation report should include:
+### Run Inference (generate output.csv)
 
-- metrics on `dataset/sample_claims.csv`
-- at least two strategies, prompts, or model configurations compared
-- the final strategy used for `output.csv`
-- operational analysis covering model calls, token usage, image usage, approximate cost, runtime, and TPM/RPM considerations
+```bash
+python -m code.main
+```
 
----
+This reads `dataset/claims.csv`, processes each claim through the agent pipeline, and writes `output.csv` at the repository root.
 
-## Chat transcript logging
+### Run Evaluation (against sample_claims.csv)
 
-This repo ships with an `AGENTS.md` that modern AI coding tools may read. It instructs the tool to append conversation turns to a shared log file:
+```bash
+python -m code.evaluation.main
+```
 
-| Platform | Path |
-|---|---|
-| macOS / Linux | `$HOME/hackerrank_orchestrate/log.txt` |
-| Windows | `%USERPROFILE%\hackerrank_orchestrate\log.txt` |
+This runs the agent on `dataset/sample_claims.csv`, compares predictions to ground-truth columns, computes metrics (accuracy, precision, recall, F1), and generates `code/evaluation/evaluation_report.md`.
 
-You will upload this log as your chat transcript at submission time. The chat transcript means your conversation with the AI coding tool you used to build the system. It is not the runtime logs, reasoning trace, or conversation history produced by the claim-verification agent you are building.
+### Run Unit Tests
 
-If you use multiple AI tools, include the relevant conversation logs from all of them in the same transcript file. Separate each tool's section with a clear divider and label it with the tool name.
-
-Never paste secrets into the chat. If secrets are needed, use environment variables.
+```bash
+python -m pytest tests/test_helpers.py -v
+```
 
 ---
 
-## Submission
+## Architecture
 
-Submit the following files as instructed by HackerRank:
+### Pipeline Flow
 
-1. **Code zip**: zip your runnable solution, README, prompts/configs, and evaluation folder. Exclude virtualenvs, `node_modules`, build artifacts, and unnecessary generated files.
-2. **Predictions CSV**: your final `output.csv` for all rows in `dataset/claims.csv`.
-3. **Chat transcript**: the `log.txt` from the path in [Chat transcript logging](#chat-transcript-logging).
+```
+CSV Row --> Image Loading --> Prompt Building --> VLM Call --> Business Rules --> Output Row
+                                                    |
+                                        +-----------+-----------+
+                                        |           |           |
+                                   Risk Flags   Evidence    Severity
+                                  (user hist)   Standard   Computation
+```
 
-Before submitting, confirm:
+### Components
 
-- `output.csv` has one row per row in `dataset/claims.csv`.
-- `output.csv` has the exact required columns in the exact required order.
-- Your evaluation files are included in `code.zip`.
+| Module | Responsibility |
+|--------|---------------|
+| `config.py` | Schema enums (`IssueType`, `ObjectPart`, `ClaimStatus`, etc.), path constants, validation helpers |
+| `utils.py` | Shared logging, base64 image encoding, CSV read/write utilities |
+| `agent.py` | VLM interaction (GPT-4o), risk-flag enrichment, evidence checks, image validation, severity scoring, claim orchestration |
+| `main.py` | Inference loop: reads claims.csv, calls `process_claim()`, writes output.csv |
+| `evaluation/main.py` | Evaluation loop: runs agent on sample data, computes metrics, writes report |
+
+### Business Rules
+
+1. **Risk Flags** (`_compute_risk_flags`): Reads `history_flags` from `user_history.csv` and merges with VLM-detected flags.
+2. **Evidence Standard** (`_check_evidence_standard`): Validates that at least one image is submitted per claim.
+3. **Image Validation** (`_validate_images`): Checks that image files exist and are non-empty; extracts image IDs (filename stems).
+4. **Severity** (`_compute_severity`): Heuristic scoring based on user history flags, rejected claim count, and image availability.
 
 ---
 
-## Judge interview
+## Output Schema
 
-After submission, the AI Judge may ask about your approach, implementation decisions, model usage, evaluation strategy, and how you used AI while building the solution.
+The system produces one row per claim with these columns (in order):
 
-Be prepared to explain your solution in detail.
+| Column | Description |
+|--------|------------|
+| `user_id` | User submitting the claim |
+| `image_paths` | Submitted image paths (semicolon-separated) |
+| `user_claim` | Chat transcript about the issue |
+| `claim_object` | `car`, `laptop`, or `package` |
+| `evidence_standard_met` | `true` / `false` |
+| `evidence_standard_met_reason` | Short reason for evidence decision |
+| `risk_flags` | Semicolon-separated flags, or `none` |
+| `issue_type` | Visible damage type |
+| `object_part` | Relevant object part |
+| `claim_status` | `supported` / `contradicted` / `not_enough_information` |
+| `claim_status_justification` | Concise image-grounded explanation |
+| `supporting_image_ids` | Image IDs (stems), or `none` |
+| `valid_image` | `true` / `false` |
+| `severity` | `none` / `low` / `medium` / `high` / `unknown` |
+
+---
+
+## Testing
+
+The test suite in `tests/test_helpers.py` covers:
+
+- **`TestComputeRiskFlags`** - Flag merging, deduplication, empty inputs
+- **`TestCheckEvidenceStandard`** - Zero/positive/negative image counts
+- **`TestValidateImages`** - Valid files, missing files, empty files, mixed
+- **`TestComputeSeverity`** - Risk-based, rejection-based, clean-user paths
+
+Tests are self-contained and do not require dataset files or API keys.
+
+---
+
+## Chat Transcript Logging
+
+The shared log file tracks all model actions and runs at:
+- `%USERPROFILE%\hackerrank_orchestrate\log.txt` on Windows
+- `$HOME/hackerrank_orchestrate/log.txt` on macOS / Linux
+
+All conversation prompts and responses (with credentials redacted) are logged here automatically.
