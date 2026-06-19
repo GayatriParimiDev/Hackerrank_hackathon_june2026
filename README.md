@@ -88,13 +88,6 @@ pip install pandas pydantic requests python-dotenv pytest openai
 
 Create a `.env` file at the repository root:
 
-```env
-# Required for VLM integration
-OPENAI_API_KEY=sk-proj-8Sgfp2...
-```
-
-> **Note:** The system will attempt to call the GPT-4o model. If the API key is missing or has exhausted its billing quota, it will log the error and run in **deterministic fallback mode** using business rules.
-
 ---
 
 ## Usage
